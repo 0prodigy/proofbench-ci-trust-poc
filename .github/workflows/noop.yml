@@ -1,0 +1,10 @@
+name: noop
+on: [push]
+jobs:
+  noop:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - run: echo "workflow push path works"
