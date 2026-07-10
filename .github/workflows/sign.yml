@@ -24,11 +24,17 @@ jobs:
             --output-certificate cert.pem \
             --output-signature blob.sig \
             blob.txt
+          echo "--- files ---"
+          ls -la cert.pem blob.sig
+          echo "--- cert.pem head ---"
+          head -c 120 cert.pem; echo
       - name: decode Fulcio certificate identity
+        if: always()
         run: |
           echo "===== CERT TEXT (SAN + GitHub OIDC extensions) ====="
-          openssl x509 -in cert.pem -noout -text
+          openssl x509 -in cert.pem -noout -text || echo "openssl decode failed"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: sig-bundle
           path: |

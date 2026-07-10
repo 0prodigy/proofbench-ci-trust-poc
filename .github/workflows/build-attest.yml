@@ -1,0 +1,41 @@
+name: build-attest
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-attest.yml'
+      - 'Dockerfile'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  attestations: write
+  packages: write
+  contents: read
+
+env:
+  IMAGE: ghcr.io/0prodigy/pb-ci-trust-poc
+
+jobs:
+  build-attest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: login to ghcr
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+      - name: build and push image
+        id: push
+        run: |
+          echo "FROM alpine:3.20" > Dockerfile.poc
+          echo "RUN echo 'proofbench r4 provenance poc' > /poc.txt" >> Dockerfile.poc
+          docker build -f Dockerfile.poc -t ${IMAGE}:latest .
+          docker push ${IMAGE}:latest
+          DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' ${IMAGE}:latest | cut -d@ -f2)
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+          echo "pushed ${IMAGE}@${DIGEST}"
+      - name: attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
