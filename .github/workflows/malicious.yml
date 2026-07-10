@@ -1,0 +1,35 @@
+name: malicious
+on:
+  push:
+    branches: [agent/malicious]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  malicious-sign:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: sigstore/cosign-installer@v3.7.0
+      - name: create blob (agent forgery attempt)
+        run: |
+          echo "proofbench linchpin blob @ ${GITHUB_SHA}" > blob.txt
+          cat blob.txt
+      - name: cosign sign-blob as if it were the protected signer
+        run: |
+          cosign sign-blob --yes \
+            --output-certificate cert.pem \
+            --output-signature blob.sig \
+            blob.txt
+          ls -la cert.pem blob.sig
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sig-bundle-malicious
+          path: |
+            blob.txt
+            blob.sig
+            cert.pem
